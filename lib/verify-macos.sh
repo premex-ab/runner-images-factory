@@ -2,6 +2,9 @@
 # Functional gate, run again after reboot before promoting the image.
 set -euo pipefail
 eval "$(/opt/homebrew/bin/brew shellenv)"
+if [[ -n "${GHOSTSCRIPT_VERSION:-}" ]]; then
+  verify_ghostscript
+fi
 DEVELOPER_DIR="$(xcode-select -p)"
 export DEVELOPER_DIR
 : "${XCODE_VERSION:?Set XCODE_VERSION}"
