@@ -7,3 +7,5 @@ IOS_RUNTIME_DOWNLOAD_VERSION="26.3.1"
 IOS_RUNTIME_BUILD="23D8133"
 IOS_DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"
 RUNNER_VERSION="2.335.1"
+# Warm PDF/X-4 tooling for the existing Premex browser CI pool.
+GHOSTSCRIPT_VERSION="10.08.0"

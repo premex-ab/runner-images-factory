@@ -2,6 +2,17 @@
 # Runs in the guest. No account credentials or project signing keys belong here.
 set -euo pipefail
 eval "$(/opt/homebrew/bin/brew shellenv)"
+if [[ -n "${GHOSTSCRIPT_VERSION:-}" ]] && ! verify_ghostscript; then
+  export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+  brew update --quiet
+  # A present formula with broken/missing ICC files must actually be repaired.
+  if brew list --versions ghostscript >/dev/null 2>&1; then
+    brew reinstall ghostscript
+  else
+    brew install ghostscript
+  fi
+  verify_ghostscript
+fi
 DEVELOPER_DIR="$(xcode-select -p)"
 export DEVELOPER_DIR
 : "${XCODE_VERSION:?Set XCODE_VERSION}"
