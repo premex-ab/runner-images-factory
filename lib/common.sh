@@ -127,6 +127,7 @@ _mac_ssh() { local ip="$1"; shift; sshpass -p admin ssh -o ConnectTimeout=10 -o 
 
 build_macos() (
   local image="$1" imgdir="$2" ip tpid name run_log
+  local GHOSTSCRIPT_VERSION="" POPPLER_VERSION=""
   name="${RIF_TART_VM:-rif-$image}"
   run_log=$(mktemp)
   trap 'tart stop "$name" >/dev/null 2>&1 || true; rm -f "$run_log"' EXIT
@@ -150,6 +151,9 @@ build_macos() (
     guest_env="$guest_env IOS_RUNTIME_DMG=/tmp/runner-ios-runtime.dmg"
   fi
   _mac_ssh "$ip" "$guest_env bash -s" < "$HERE/lib/provision-macos.sh"
+  if [[ -n "$GHOSTSCRIPT_VERSION" || -n "$POPPLER_VERSION" ]]; then
+    _mac_ssh "$ip" "GHOSTSCRIPT_VERSION=$GHOSTSCRIPT_VERSION POPPLER_VERSION=$POPPLER_VERSION bash -s -- install" < "$HERE/lib/macos-pdf-tools.sh"
+  fi
   _mac_ssh "$ip" "$guest_env bash -s" < "$HERE/lib/verify-macos.sh"
   _mac_ssh "$ip" "sudo shutdown -h now" 2>/dev/null || true
   wait "$tpid" 2>/dev/null || true
@@ -158,6 +162,7 @@ build_macos() (
 
 verify_macos() (
   local image="$1" ip tpid out name run_log
+  local GHOSTSCRIPT_VERSION="" POPPLER_VERSION=""
   # shellcheck source=/dev/null
   source "$HERE/images/$image/config.sh"
   name="${RIF_TART_VM:-rif-$image}"
@@ -187,6 +192,9 @@ CHECKS
 )"
   local native_result=0
   _mac_ssh "$ip" "XCODE_VERSION=$XCODE_VERSION IOS_RUNTIME=$IOS_RUNTIME IOS_RUNTIME_BUILD=${IOS_RUNTIME_BUILD:-} IOS_DEVICE_TYPE=$IOS_DEVICE_TYPE bash -s" < "$HERE/lib/verify-macos.sh" || native_result=$?
+  if [[ -n "$GHOSTSCRIPT_VERSION" || -n "$POPPLER_VERSION" ]]; then
+    _mac_ssh "$ip" "GHOSTSCRIPT_VERSION=$GHOSTSCRIPT_VERSION POPPLER_VERSION=$POPPLER_VERSION bash -s -- verify" < "$HERE/lib/macos-pdf-tools.sh" || native_result=$?
+  fi
   echo "--- verification output ---"; echo "$out" | grep -E 'CHECK |VERIFY_RESULT'
   tart stop "$name" >/dev/null 2>&1 || true
   wait "$tpid" 2>/dev/null || true
