@@ -180,3 +180,40 @@ The host stages it into the build VM; `simctl runtime add` imports it and the
 staging copy is removed. Verification checks the configured runtime **build**,
 not just its display version. Preserve the Apple DMG privately as a build input.
 No machine-specific input paths or private download services belong in this repo.
+
+### Sequoia PDF tooling
+
+The Sequoia cell additionally bakes Ghostscript **10.08.0** and Poppler
+**26.12.0**, matching the versions observed in Tryckkort CI run
+[47748741888](https://github.com/premex-ab/tryckkort/actions/runs/47748741888).
+The selected versions and Apple Silicon Sequoia bottles were confirmed on
+2026-12-07 in the upstream [Ghostscript](https://formulae.brew.sh/formula/ghostscript)
+and [Poppler](https://formulae.brew.sh/formula/poppler) metadata. Provisioning
+uses Homebrew and refuses to silently substitute a newer formula. If the reviewed
+versions are no longer available, review and update the pins before rebuilding.
+The base OCI digest remains unchanged. Other macOS cells are unaffected.
+
+Both provisioning and fresh-boot verification require these exact CLI versions,
+the standard Homebrew RGB and CMYK ICC files (correct header and length), and an
+actual PostScript-to-PDF, text-extraction and PNG-rendering probe. Verification
+does not download or install anything. The existing Xcode and simulator gate is
+also mandatory.
+
+**Candidate acceptance (not yet built or promoted):** on a spare Apple Silicon
+host with enough free space and no competing CI workloads, use a unique local VM
+name, never the live runner name:
+
+```sh
+RIF_TART_VM=rif-macos-sequoia-pdf-10.08.0-26.12.0 ./build.sh macos-sequoia
+RIF_TART_VM=rif-macos-sequoia-pdf-10.08.0-26.12.0 ./build.sh verify macos-sequoia
+```
+
+Keep the currently deployed image untouched. Export the verified candidate to the
+existing private immutable image registry, record its digest, test a canary on
+the existing Mac runner pool, and compare Tryckkort PDF setup, print export and
+browser CI results before any pool rollout. Tryckkort already has a validated
+preinstalled Ghostscript fast path; its current Poppler setup remains unchanged
+until a canary proves a safe preinstalled fast path. Existing fallback behavior
+and the old image must remain available during rollout. This change prepares
+factory source only; a successful source CI result is not a successful image boot,
+and no new image is automatically deployed.
